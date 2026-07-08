@@ -1,87 +1,146 @@
-# Mini MLOps Pipeline
+# Iris Species Predictor & MLOps Pipeline
 
-A trained sklearn model (RandomForest on Iris) served via Flask, containerized,
-tested and built automatically by GitHub Actions, deployed live on Render.
+A complete, production-ready MLOps pipeline featuring a trained machine learning model served via a Flask API, a gorgeous interactive dark-mode frontend, automated containerization, and fully configured CI/CD.
 
-## What's in here and why
+Developed using Python (scikit-learn, Flask, pytest), Docker, GitHub Actions, and Render.
 
-| File | Role |
+---
+
+## 🌟 Features
+
+* **Machine Learning Model:** RandomForest classifier trained on the classic Iris dataset, achieving ~96%+ test accuracy.
+* **Interactive Frontend:** A stunning, responsive dark-mode UI with glassmorphic cards, sliders for feature inputs, and real-time auto-predictions as you drag the sliders.
+* **REST API:** Exposed `/health` and `/predict` endpoints served via production WSGI (Gunicorn).
+* **Automated CI/CD:** GitHub Actions workflow that automatically runs unit tests on every push, builds a Docker container, trains the model *inside* the container for reproducibility, and pushes the image to GitHub Container Registry (GHCR).
+* **Cloud Deployment:** Production configuration for a one-click deployment using Render Blueprints (`render.yaml`).
+
+---
+
+## 📁 Repository Structure
+
+| File / Folder | Description |
 |---|---|
-| `model.py` | trains the RandomForestClassifier, saves/loads `model.pkl` |
-| `train_model.py` | thin CLI wrapper, called during the Docker build |
-| `app.py` | Flask API: `/health` and `/predict` |
-| `test_app.py` | pytest suite hitting the Flask app in-process |
-| `requirements.txt` | pinned deps |
-| `Dockerfile` | builds a self-contained image (trains the model *inside* the build) |
-| `.github/workflows/ci.yml` | on every push: run tests -> if they pass, build & push image to GHCR |
-| `render.yaml` | optional Render Blueprint for one-click deploy |
+| `app.py` | Flask API serving the inference endpoints and the frontend page |
+| `static/index.html` | Rich, responsive frontend user interface (HTML/CSS/JS) |
+| `model.py` | Core machine learning training and loading utilities |
+| `train_model.py` | CLI entry point to train and save the model (`model.pkl`) |
+| `test_app.py` | Automated testing suite using `pytest` to verify API and model predictions |
+| `Dockerfile` | Builds the self-contained container image, training the model during build |
+| `.github/workflows/ci.yml` | GitHub Actions CI/CD configuration (runs tests, builds, and pushes to GHCR) |
+| `render.yaml` | Render Blueprint configuration for automated cloud deployment |
+| `requirements.txt` | Pinned python package dependencies |
 
-## The pipeline, in order
+---
 
-1. **Local dev** — you write/edit code, run `pytest` locally to confirm it works.
-2. **`git push`** to GitHub triggers `.github/workflows/ci.yml`.
-3. **CI job `test`** installs deps and runs `pytest`. If any test fails, the pipeline stops here — no image gets built.
-4. **CI job `build-and-push`** (only runs if `test` passed, only on pushes to `main`) builds the Docker image and pushes it to **GHCR** (GitHub Container Registry) at `ghcr.io/<your-username>/mlops-pipeline:latest`. Auth uses the automatic `GITHUB_TOKEN` — no secrets to configure.
-5. **Render** pulls from your GitHub repo (not from GHCR — simpler to just let Render build the Dockerfile itself) and deploys a live container, redeploying automatically on every push to `main`.
+## 🚀 Local Setup & Testing
 
-## Step-by-step setup
+### 1. Set Up Virtual Environment
 
-### 1. Push to GitHub
-```bash
-cd mlops-pipeline
-git init
-git add .
-git commit -m "Initial commit: model + API + Docker + CI"
-git branch -M main
-git remote add origin https://github.com/<your-username>/mlops-pipeline.git
-git push -u origin main
-```
-The push alone triggers the Actions workflow — check the "Actions" tab on GitHub to watch tests run, then the image build.
+To avoid dependency conflicts, create and activate a Python virtual environment:
 
-### 2. Make the GHCR image public (one-time, optional)
-By default packages pushed to GHCR are private. If you want to `docker pull` it without logging in:
-GitHub repo -> **Packages** (right sidebar) -> click the package -> **Package settings** -> **Change visibility** -> Public.
-(Not required for Render, since Render builds from your Dockerfile directly — this step only matters if you want the GHCR image itself to be publicly pullable.)
+* **On Windows (PowerShell):**
+  ```powershell
+  python -m venv .venv
+  Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
+  .venv\Scripts\Activate.ps1
+  ```
+* **On Windows (Command Prompt):**
+  ```cmd
+  python -m venv .venv
+  .venv\Scripts\activate.bat
+  ```
+* **On macOS/Linux:**
+  ```bash
+  python3 -m venv .venv
+  source .venv/bin/activate
+  ```
 
-### 3. Deploy to Render (free tier)
-- Go to render.com -> **New +** -> **Web Service**.
-- Connect your GitHub account, select the `mlops-pipeline` repo.
-- Render auto-detects the `Dockerfile`. Set:
-  - **Environment**: Docker
-  - **Instance Type**: Free
-  - Leave build/start commands blank (Dockerfile handles it).
-- Click **Create Web Service**. First build takes ~2-3 min (training happens during this build).
-- Render gives you a URL like `https://mlops-pipeline.onrender.com`.
-- From then on, every `git push` to `main` auto-redeploys (Render watches the repo directly).
-
-**Railway alternative**: railway.app -> New Project -> Deploy from GitHub repo -> it also auto-detects the Dockerfile. Same free-tier flow.
-
-### 4. Verify the live endpoint
-```bash
-curl https://<your-app>.onrender.com/health
-
-curl -X POST https://<your-app>.onrender.com/predict \
-  -H "Content-Type: application/json" \
-  -d '{"features": [5.1, 3.5, 1.4, 0.2]}'
-# -> {"prediction":0,"label":"setosa"}
-```
-
-## Local testing (before you push anything)
+### 2. Install Dependencies
 ```bash
 pip install -r requirements.txt
-pytest -q                      # run the test suite
-python train_model.py          # train model.pkl locally
-python app.py                  # run dev server on :8080
 ```
 
-## Local Docker testing (optional, before relying on CI)
+### 3. Run Automated Tests
+Execute the test suite locally to verify the model and API logic:
 ```bash
-docker build -t mlops-pipeline .
-docker run -p 8080:8080 mlops-pipeline
-curl http://localhost:8080/health
+pytest -v
 ```
 
-## Notes on scope
-- No DVC, no A/B testing, no model registry — intentionally, per the brief. The model is small enough to retrain in <5 seconds during the Docker build, so there's no versioning problem to solve yet.
-- If `github.repository_owner` in `ci.yml` contains uppercase letters, GHCR tags require lowercase — either rename or hardcode a lowercase tag.
-- Render/Railway free tiers spin down on inactivity; first request after idle may take 30-50s (cold start). That's expected, not a bug.
+### 4. Train the Model Locally
+Generate the model pickle file (`model.pkl`):
+```bash
+python train_model.py
+```
+
+### 5. Run the Local Server
+```bash
+python app.py
+```
+Visit **`http://localhost:8080`** in your browser to interact with the sliders and see live predictions!
+
+---
+
+## 🐳 Docker Testing (Optional)
+
+If you have Docker installed locally, you can build and run the container production setup:
+
+```bash
+# Build the Docker image (automatically trains the model during build)
+docker build -t iris-predictor .
+
+# Run the container
+docker run -p 8080:8080 iris-predictor
+```
+Open `http://localhost:8080` to view the app running inside the container.
+
+---
+
+## 🔄 CI/CD & Deployment
+
+### GitHub Actions (CI)
+On every push to the `main` branch, `.github/workflows/ci.yml` triggers automatically:
+1. Sets up Python and installs dependencies.
+2. Runs the `pytest` test suite.
+3. If all tests pass, it logs into the **GitHub Container Registry (GHCR)**.
+4. Dynamically downcases the repository owner name (preventing uppercase username errors) and pushes the built Docker image to `ghcr.io/`<your-username>`/mlops-pipeline:latest`.
+
+### Deploying to Render (CD)
+This project is configured to deploy for free on Render:
+1. Go to [Render](https://render.com/) and click **New +** -> **Blueprint**.
+2. Select this repository.
+3. Render will read `render.yaml` and spin up your Web Service automatically on the free tier.
+4. Your app will be live at `https://<your-app-name>.onrender.com`.
+
+---
+
+## 📡 API Endpoints
+
+### 1. Health Check
+* **Method:** `GET`
+* **URL:** `/health`
+* **Response:**
+  ```json
+  {
+    "status": "ok"
+  }
+  ```
+
+### 2. Predict Species
+* **Method:** `POST`
+* **URL:** `/predict`
+* **Headers:** `Content-Type: application/json`
+* **Request Body:**
+  ```json
+  {
+    "features": [5.1, 3.5, 1.4, 0.2]
+  }
+  ```
+  *(Features represent: `[sepal_length, sepal_width, petal_length, petal_width]`)*
+* **Response:**
+  ```json
+  {
+    "label": "setosa",
+    "prediction": 0
+  }
+  ```
+  *(Labels can be: `setosa` (0), `versicolor` (1), or `virginica` (2))*
