@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iris Species Predictor - MLOps Pipeline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: rgba(20, 26, 43, 0.6);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            
+            --setosa-color: #8b5cf6;
+            --setosa-glow: rgba(139, 92, 246, 0.2);
+            --versicolor-color: #10b981;
+            --versicolor-glow: rgba(16, 185, 129, 0.2);
+            --virginica-color: #f59e0b;
+            --virginica-glow: rgba(245, 158, 11, 0.2);
+
+            --accent-color: #3b82f6;
+            --accent-glow: rgba(59, 130, 246, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1rem;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 40%);
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .container {
+                grid-template-columns: 1.2fr 1fr;
+            }
+        }
+
+        header {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #60a5fa 0%, #a78bfa 50%, #f472b6 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 300;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .card:hover {
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .form-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .form-title::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 20px;
+            background: var(--accent-color);
+            border-radius: 4px;
+        }
+
+        .slider-group {
+            margin-bottom: 1.75rem;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            font-weight: 400;
+        }
+
+        .slider-label span.value {
+            color: var(--text-primary);
+            font-family: monospace;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .slider-input {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+            transition: background 0.3s;
+        }
+
+        .slider-input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--text-primary);
+            cursor: pointer;
+            border: 3px solid var(--accent-color);
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+            transition: transform 0.1s;
+        }
+
+        .slider-input::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        .control-panel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 2rem;
+            gap: 1rem;
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .toggle-container input {
+            display: none;
+        }
+
+        .toggle-slider {
+            width: 40px;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            position: relative;
+            transition: background 0.3s;
+        }
+
+        .toggle-slider::before {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #fff;
+            top: 3px;
+            left: 3px;
+            transition: transform 0.3s;
+        }
+
+        .toggle-container input:checked + .toggle-slider {
+            background: var(--accent-color);
+        }
+
+        .toggle-container input:checked + .toggle-slider::before {
+            transform: translateX(20px);
+        }
+
+        .toggle-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, var(--accent-color) 0%, #1d4ed8 100%);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+        .btn:hover {
+            opacity: 0.95;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px var(--accent-glow);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-secondary);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .result-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            min-height: 300px;
+            position: relative;
+        }
+
+        .placeholder-state {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .placeholder-icon {
+            font-size: 3rem;
+            opacity: 0.5;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .prediction-state {
+            display: none;
+            width: 100%;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .species-badge {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            border-radius: 99px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s;
+        }
+
+        .species-badge.setosa {
+            background: var(--setosa-color);
+            box-shadow: 0 0 25px var(--setosa-glow);
+        }
+
+        .species-badge.versicolor {
+            background: var(--versicolor-color);
+            box-shadow: 0 0 25px var(--versicolor-glow);
+        }
+
+        .species-badge.virginica {
+            background: var(--virginica-color);
+            box-shadow: 0 0 25px var(--virginica-glow);
+        }
+
+        .species-visual {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin: 0 auto 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.5rem;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .prediction-state.setosa .species-visual {
+            border-color: var(--setosa-color);
+            background: var(--setosa-glow);
+            box-shadow: inset 0 0 20px var(--setosa-glow);
+        }
+
+        .prediction-state.versicolor .species-visual {
+            border-color: var(--versicolor-color);
+            background: var(--versicolor-glow);
+            box-shadow: inset 0 0 20px var(--versicolor-glow);
+        }
+
+        .prediction-state.virginica .species-visual {
+            border-color: var(--virginica-color);
+            background: var(--virginica-glow);
+            box-shadow: inset 0 0 20px var(--virginica-glow);
+        }
+
+        .species-description {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+            font-weight: 300;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            text-align: left;
+            border-top: 1px solid var(--border-color);
+            padding-top: 1.5rem;
+            font-size: 0.9rem;
+        }
+
+        .metric-item span {
+            display: block;
+        }
+
+        .metric-title {
+            color: var(--text-secondary);
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-value {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .loader {
+            display: none;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 4px solid var(--accent-color);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            display: none;
+            color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            margin-top: 1rem;
+            width: 100%;
+        }
+
+        footer {
+            margin-top: 3rem;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 300;
+        }
+
+        footer a {
+            color: var(--accent-color);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Iris Species Predictor</h1>
+        <p>Interactive inference frontend for your MLOps pipeline</p>
+    </header>
+
+    <div class="container">
+        <!-- Input Form Card -->
+        <div class="card">
+            <h2 class="form-title">Model Inputs (cm)</h2>
+            
+            <div class="slider-group">
+                <div class="slider-label">
+                    <span>Sepal Length</span>
+                    <span class="value" id="sepal-len-val">5.8</span>
+                </div>
+                <input type="range" min="4.0" max="8.0" step="0.1" value="5.8" class="slider-input" id="sepal-len" oninput="updateValue('sepal-len', this.value)">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label">
+                    <span>Sepal Width</span>
+                    <span class="value" id="sepal-wid-val">3.0</span>
+                </div>
+                <input type="range" min="2.0" max="4.5" step="0.1" value="3.0" class="slider-input" id="sepal-wid" oninput="updateValue('sepal-wid', this.value)">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label">
+                    <span>Petal Length</span>
+                    <span class="value" id="petal-len-val">4.35</span>
+                </div>
+                <input type="range" min="1.0" max="7.0" step="0.05" value="4.35" class="slider-input" id="petal-len" oninput="updateValue('petal-len', this.value)">
+            </div>
+
+            <div class="slider-group">
+                <div class="slider-label">
+                    <span>Petal Width</span>
+                    <span class="value" id="petal-wid-val">1.3</span>
+                </div>
+                <input type="range" min="0.1" max="2.5" step="0.05" value="1.3" class="slider-input" id="petal-wid" oninput="updateValue('petal-wid', this.value)">
+            </div>
+
+            <div class="control-panel">
+                <label class="toggle-container">
+                    <input type="checkbox" id="auto-predict" checked onchange="toggleAutoPredict(this.checked)">
+                    <span class="toggle-slider"></span>
+                    <span class="toggle-label">Auto-predict on change</span>
+                </label>
+                <button class="btn" id="predict-btn" onclick="getPrediction()" disabled>Predict</button>
+            </div>
+        </div>
+
+        <!-- Prediction Result Card -->
+        <div class="card result-panel" id="result-card">
+            <div class="loader" id="loader"></div>
+            
+            <div class="placeholder-state" id="placeholder-state">
+                <div class="placeholder-icon">🌸</div>
+                <p>Move sliders or click Predict to classify</p>
+            </div>
+
+            <div class="prediction-state" id="prediction-state">
+                <div class="species-visual" id="species-emoji">🌸</div>
+                <div class="species-badge" id="species-badge">Class</div>
+                <p class="species-description" id="species-desc">Description of species goes here...</p>
+                
+                <div class="metrics-grid">
+                    <div class="metric-item">
+                        <span class="metric-title">Sepal Ratio</span>
+                        <span class="metric-value" id="sepal-ratio">0.0</span>
+                    </div>
+                    <div class="metric-item">
+                        <span class="metric-title">Petal Ratio</span>
+                        <span class="metric-value" id="petal-ratio">0.0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="error-message" id="error-box"></div>
+        </div>
+    </div>
+
+    <footer>
+        <p>Mini MLOps Pipeline &bull; Served via Gunicorn/Flask &bull; Check code at <a href="#" id="repo-link">GitHub</a></p>
+    </footer>
+
+    <script>
+        // Descriptions & Emojis for each Iris species
+        const speciesDetails = {
+            setosa: {
+                emoji: '🪻',
+                description: 'Iris Setosa is recognized by its small size, large sepal-to-petal ratio, and deep purplish-blue color. It thrives in boggy, wet soil and cold climates.',
+            },
+            versicolor: {
+                emoji: '🪷',
+                description: 'Iris Versicolor, the Blue Flag, represents the middle-ground species. It features elegant violet petals and a highly resilient structure, adapting easily to marshes and garden environments.',
+            },
+            virginica: {
+                emoji: '🌸',
+                description: 'Iris Virginica, the Giant Blue Flag, is the largest of the three. It is characterized by robust stem heights, wide sepal structures, and a lighter lavender-to-white gradient.',
+            }
+        };
+
+        let autoPredict = true;
+
+        // Auto-initialize repo link based on window location
+        document.getElementById('repo-link').href = window.location.origin;
+
+        function updateValue(id, val) {
+            document.getElementById(`${id}-val`).innerText = val;
+            if (autoPredict) {
+                debouncedPredict();
+            }
+        }
+
+        function toggleAutoPredict(checked) {
+            autoPredict = checked;
+            document.getElementById('predict-btn').disabled = checked;
+            if (checked) {
+                getPrediction();
+            }
+        }
+
+        // Debounce prediction calls to prevent thrashing the server
+        let debounceTimer;
+        function debouncedPredict() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(getPrediction, 150);
+        }
+
+        async function getPrediction() {
+            const sepalLen = parseFloat(document.getElementById('sepal-len').value);
+            const sepalWid = parseFloat(document.getElementById('sepal-wid').value);
+            const petalLen = parseFloat(document.getElementById('petal-len').value);
+            const petalWid = parseFloat(document.getElementById('petal-wid').value);
+
+            // Show loading state
+            document.getElementById('placeholder-state').style.display = 'none';
+            document.getElementById('prediction-state').style.display = 'none';
+            document.getElementById('error-box').style.display = 'none';
+            document.getElementById('loader').style.display = 'block';
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        features: [sepalLen, sepalWid, petalLen, petalWid]
+                    })
+                });
+
+                if (!response.ok) {
+                    const errData = await response.json();
+                    throw new Error(errData.error || 'Server error occurred');
+                }
+
+                const result = await response.json();
+                displayResult(result, sepalLen, sepalWid, petalLen, petalWid);
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                document.getElementById('loader').style.display = 'none';
+            }
+        }
+
+        function displayResult(data, sl, sw, pl, pw) {
+            const species = data.label.toLowerCase();
+            const details = speciesDetails[species] || { emoji: '🌸', description: 'Unknown Iris species' };
+
+            // Update DOM elements
+            const stateDiv = document.getElementById('prediction-state');
+            const badge = document.getElementById('species-badge');
+            const emoji = document.getElementById('species-emoji');
+            const desc = document.getElementById('species-desc');
+            const sepalRatioSpan = document.getElementById('sepal-ratio');
+            const petalRatioSpan = document.getElementById('petal-ratio');
+
+            // Reset class names
+            stateDiv.className = 'prediction-state ' + species;
+            badge.className = 'species-badge ' + species;
+
+            // Set content
+            badge.innerText = data.label;
+            emoji.innerText = details.emoji;
+            desc.innerText = details.description;
+            
+            // Calculate helper ratios just for fun
+            sepalRatioSpan.innerText = (sl / sw).toFixed(2);
+            petalRatioSpan.innerText = (pl / pw).toFixed(2);
+
+            // Display
+            stateDiv.style.display = 'block';
+        }
+
+        function showError(msg) {
+            const errBox = document.getElementById('error-box');
+            errBox.innerText = 'Prediction Error: ' + msg;
+            errBox.style.display = 'block';
+        }
+
+        // Trigger an initial prediction on page load
+        window.addEventListener('DOMContentLoaded', () => {
+            getPrediction();
+        });
+    </script>
+</body>
+</html>

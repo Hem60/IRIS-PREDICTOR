@@ -8,6 +8,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy source
 COPY model.py train_model.py app.py ./
+COPY static/ ./static/
 
 # Train the model INSIDE the image build. This means the image is
 # self-contained and reproducible -- no need to commit a .pkl to git.

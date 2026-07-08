@@ -9,10 +9,15 @@ import os
 from flask import Flask, request, jsonify
 from model import load_model
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="static")
 model = load_model()
 
 IRIS_LABELS = ["setosa", "versicolor", "virginica"]
+
+
+@app.get("/")
+def index():
+    return app.send_static_file("index.html")
 
 
 @app.get("/health")
