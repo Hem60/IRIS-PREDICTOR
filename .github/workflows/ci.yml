@@ -42,11 +42,17 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}   # auto-provided, no setup needed
 
+      - name: Downcase registry owner
+        run: |
+          echo "OWNER_LC=${OWNER,,}" >> ${GITHUB_ENV}
+        env:
+          OWNER: '${{ github.repository_owner }}'
+
       - name: Build and push image
         uses: docker/build-push-action@v6
         with:
           context: .
           push: true
           tags: |
-            ghcr.io/${{ github.repository_owner }}/mlops-pipeline:latest
-            ghcr.io/${{ github.repository_owner }}/mlops-pipeline:${{ github.sha }}
+            ghcr.io/${{ env.OWNER_LC }}/mlops-pipeline:latest
+            ghcr.io/${{ env.OWNER_LC }}/mlops-pipeline:${{ github.sha }}
