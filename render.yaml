@@ -1,0 +1,13 @@
+# Optional: Render "Blueprint" file. If present in repo root, Render can
+# read it automatically when you click "New +" -> "Blueprint" and point
+# it at your GitHub repo. Otherwise just use the manual dashboard steps
+# in README.md (equally valid, and simpler for a first pass).
+services:
+  - type: web
+    name: mlops-pipeline
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: PORT
+        value: 8080
